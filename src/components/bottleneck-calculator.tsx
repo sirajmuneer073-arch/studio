@@ -10,9 +10,7 @@ import {
   Lightbulb,
   CheckCircle2,
   Monitor,
-  Info,
-  Sparkles,
-  RefreshCw
+  Info
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,8 +26,6 @@ import { CPUS, GPUS, RESOLUTIONS, RAM_OPTIONS } from '@/lib/hardware-data';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { aiBottleneckExplanation, type AiBottleneckExplanationOutput } from '@/ai/flows/ai-bottleneck-explanation-flow';
-import { toast } from '@/hooks/use-toast';
 
 interface InsightData {
   explanation: string;
@@ -45,12 +41,10 @@ export default function BottleneckCalculator() {
   const [scenario, setScenario] = useState<string>('gaming');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [calculating, setCalculating] = useState(false);
-  const [aiLoading, setAiLoading] = useState(false);
   const [result, setResult] = useState<{
     percentage: number;
     component: 'CPU' | 'GPU';
     insight: InsightData;
-    aiInsight?: AiBottleneckExplanationOutput | null;
   } | null>(null);
 
   useEffect(() => {
@@ -63,12 +57,14 @@ export default function BottleneckCalculator() {
     setCalculating(true);
     setResult(null);
 
+    // Simulate analysis delay
     await new Promise(resolve => setTimeout(resolve, 800));
 
     const cpu = CPUS.find(c => c.id === selectedCpu)!;
     const gpu = GPUS.find(g => g.id === selectedGpu)!;
     const resObj = RESOLUTIONS.find(r => r.name === resolution)!;
     
+    // Simple balanced scoring logic
     const normalizedCpuScore = cpu.score;
     const normalizedGpuScore = gpu.score * resObj.weight;
 
@@ -107,41 +103,9 @@ export default function BottleneckCalculator() {
     setResult({
       percentage: bottleneckPercentage,
       component,
-      insight: staticInsight,
-      aiInsight: null
+      insight: staticInsight
     });
     setCalculating(false);
-  };
-
-  const handleAiAnalysis = async () => {
-    if (!result || aiLoading) return;
-    
-    setAiLoading(true);
-    try {
-      const cpu = CPUS.find(c => c.id === selectedCpu)!;
-      const gpu = GPUS.find(g => g.id === selectedGpu)!;
-      
-      const aiResponse = await aiBottleneckExplanation({
-        cpuName: cpu.name,
-        gpuName: gpu.name,
-        resolution: resolution,
-        ramGb: parseInt(ram),
-        bottleneckPercentage: result.percentage,
-        bottleneckComponent: result.component,
-        usageScenario: scenario
-      });
-      
-      setResult(prev => prev ? { ...prev, aiInsight: aiResponse } : null);
-    } catch (error) {
-      console.error("AI Analysis failed:", error);
-      toast({
-        variant: "destructive",
-        title: "AI Analysis Unavailable",
-        description: "Please ensure your Gemini API key is configured in the environment settings."
-      });
-    } finally {
-      setAiLoading(false);
-    }
   };
 
   const getBottleneckColor = (percent: number) => {
@@ -359,62 +323,11 @@ export default function BottleneckCalculator() {
                 </div>
 
                 <div className="space-y-8 pt-4 border-t border-slate-800">
-                  <div className="rounded-xl border border-[#3388FF]/30 bg-gradient-to-br from-[#3388FF]/5 to-transparent p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-[#3388FF]">
-                        <Sparkles className="w-5 h-5 fill-[#3388FF]/20" />
-                        <h3 className="text-lg font-bold">AI Deep Analysis</h3>
-                      </div>
-                      {!result.aiInsight && (
-                        <Button 
-                          size="sm" 
-                          variant="secondary"
-                          className="bg-[#3388FF]/10 text-[#3388FF] hover:bg-[#3388FF]/20 border border-[#3388FF]/20"
-                          onClick={handleAiAnalysis}
-                          disabled={aiLoading}
-                        >
-                          {aiLoading ? (
-                            <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-                          ) : (
-                            <Zap className="w-4 h-4 mr-2" />
-                          )}
-                          Generate AI Report
-                        </Button>
-                      )}
-                    </div>
-                    
-                    {aiLoading ? (
-                      <div className="space-y-3 py-4">
-                        <div className="h-4 w-full bg-slate-800 animate-pulse rounded" />
-                        <div className="h-4 w-[90%] bg-slate-800 animate-pulse rounded" />
-                        <div className="h-4 w-[75%] bg-slate-800 animate-pulse rounded" />
-                      </div>
-                    ) : result.aiInsight ? (
-                      <div className="space-y-6 animate-in fade-in">
-                        <p className="text-slate-200 leading-relaxed text-sm">
-                          {result.aiInsight.explanation}
-                        </p>
-                        <div className="grid gap-3">
-                          {result.aiInsight.recommendations.map((rec, i) => (
-                            <div key={i} className="flex gap-3 p-3 rounded-lg bg-[#3388FF]/5 border border-[#3388FF]/10 text-xs text-slate-300">
-                              <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#3388FF]" />
-                              {rec}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground italic">
-                        Click "Generate AI Report" for a personalized architecture deep-dive and custom upgrade paths.
-                      </p>
-                    )}
-                  </div>
-
                   <div className="space-y-6">
                     <div className="space-y-4">
                       <div className="flex items-center gap-2 text-[#33B3CC]">
                         <Lightbulb className="w-5 h-5" />
-                        <h3 className="text-lg font-bold">Standard Analysis</h3>
+                        <h3 className="text-lg font-bold">Hardware Analysis</h3>
                       </div>
                       <p className="text-slate-300 leading-relaxed text-sm">
                         {result.insight.explanation}
@@ -424,7 +337,7 @@ export default function BottleneckCalculator() {
                     <div className="space-y-4">
                       <div className="flex items-center gap-2 text-emerald-500">
                         <CheckCircle2 className="w-5 h-5" />
-                        <h3 className="text-lg font-bold">Base Optimization Tips</h3>
+                        <h3 className="text-lg font-bold">Optimization Tips</h3>
                       </div>
                       <div className="grid gap-3">
                         {result.insight.recommendations.map((rec, i) => (

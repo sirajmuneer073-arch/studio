@@ -1,12 +1,11 @@
 # Performance Insight - Bottleneck Calculator
 
-This is a professional-grade PC Bottleneck Calculator built with Next.js 15, Tailwind CSS, and Genkit AI.
+This is a professional-grade PC Bottleneck Calculator built with Next.js 15, Tailwind CSS, and optimized static analysis.
 
 ## Features
 - **Dynamic Calculation**: Real-time bottleneck analysis for 50+ popular CPUs and GPUs.
 - **Resolution Scaling**: Adjusts impact based on 1080p, 1440p, or 4K targets.
 - **Smart Static Analysis**: Built-in logic to provide hardware-specific tips without external APIs.
-- **AI Deep Analysis (Optional)**: Gemini-powered reports for architecture-specific hardware advice (requires API key).
 - **Responsive Design**: Fully optimized for mobile and desktop using ShadCN UI.
 
 ## How to Download the Code
@@ -60,11 +59,6 @@ Go to the [Firebase Console](https://console.firebase.google.com/) and create a 
 1. In the Firebase Console, navigate to **App Hosting**.
 2. Connect your GitHub repository.
 3. Follow the wizard to complete the setup.
-
-### 3. Configure AI (Optional)
-To enable the "Generate AI Report" feature:
-1. Add `GOOGLE_GENAI_API_KEY` to your **App Hosting** environment variables.
-2. Use a key from [Google AI Studio](https://aistudio.google.com/).
 
 ---
 © 2024 Performance Insight. All hardware data is for estimation purposes only.
