@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Activity, 
   Zap, 
@@ -33,6 +33,7 @@ interface InsightData {
 }
 
 export default function BottleneckCalculator() {
+  const [isMounted, setIsMounted] = useState(false);
   const [selectedCpu, setSelectedCpu] = useState<string>('');
   const [selectedGpu, setSelectedGpu] = useState<string>('');
   const [resolution, setResolution] = useState<string>(RESOLUTIONS[0].name);
@@ -46,13 +47,16 @@ export default function BottleneckCalculator() {
     insight: InsightData;
   } | null>(null);
 
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const handleCalculate = async () => {
     if (!selectedCpu || !selectedGpu) return;
 
     setCalculating(true);
     setResult(null);
 
-    // Simulate analysis delay
     await new Promise(resolve => setTimeout(resolve, 800));
 
     const cpu = CPUS.find(c => c.id === selectedCpu)!;
@@ -75,7 +79,6 @@ export default function BottleneckCalculator() {
 
     bottleneckPercentage = parseFloat(bottleneckPercentage.toFixed(1));
 
-    // Generate static insight based on logic
     const insight: InsightData = {
       explanation: component === 'CPU' 
         ? `Your ${cpu.name} is currently limiting the performance of your ${gpu.name} at ${resolution}. This is a "CPU Bottleneck," meaning your graphics card is capable of rendering more frames, but the processor can't keep up with the data requests.`
@@ -115,6 +118,16 @@ export default function BottleneckCalculator() {
     return "bg-rose-500";
   };
 
+  if (!isMounted) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start opacity-0">
+        <div className="lg:col-span-12 h-96 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <div className="lg:col-span-5 space-y-6">
@@ -132,7 +145,7 @@ export default function BottleneckCalculator() {
                 <Label htmlFor="cpu">Select CPU</Label>
                 <Select value={selectedCpu} onValueChange={setSelectedCpu}>
                   <SelectTrigger id="cpu" className="bg-slate-950 border-slate-800">
-                    <SelectValue placeholder="Search CPU..." />
+                    <SelectValue placeholder="Select CPU..." />
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-slate-800">
                     {CPUS.map(cpu => (
@@ -146,7 +159,7 @@ export default function BottleneckCalculator() {
                 <Label htmlFor="gpu">Select GPU</Label>
                 <Select value={selectedGpu} onValueChange={setSelectedGpu}>
                   <SelectTrigger id="gpu" className="bg-slate-950 border-slate-800">
-                    <SelectValue placeholder="Search GPU..." />
+                    <SelectValue placeholder="Select GPU..." />
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-slate-800">
                     {GPUS.map(gpu => (
