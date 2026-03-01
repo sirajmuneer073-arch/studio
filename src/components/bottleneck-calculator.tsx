@@ -1,23 +1,19 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
-  Cpu, 
-  Monitor, 
-  Search, 
-  ChevronDown, 
-  Info, 
   Activity, 
   Zap, 
   Computer, 
   ArrowRight,
   Loader2,
   Lightbulb,
-  CheckCircle2
+  CheckCircle2,
+  Monitor,
+  Info
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { 
   Select, 
@@ -26,11 +22,15 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
-import { CPUS, GPUS, RESOLUTIONS, RAM_OPTIONS, HardwareItem } from '@/lib/hardware-data';
-import { aiBottleneckExplanation, AiBottleneckExplanationOutput } from '@/ai/flows/ai-bottleneck-explanation-flow';
+import { CPUS, GPUS, RESOLUTIONS, RAM_OPTIONS } from '@/lib/hardware-data';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+
+interface InsightData {
+  explanation: string;
+  recommendations: string[];
+}
 
 export default function BottleneckCalculator() {
   const [selectedCpu, setSelectedCpu] = useState<string>('');
@@ -43,11 +43,8 @@ export default function BottleneckCalculator() {
   const [result, setResult] = useState<{
     percentage: number;
     component: 'CPU' | 'GPU';
-    aiInsight?: AiBottleneckExplanationOutput;
+    insight: InsightData;
   } | null>(null);
-
-  const cpuSearch = useMemo(() => CPUS.find(c => c.id === selectedCpu), [selectedCpu]);
-  const gpuSearch = useMemo(() => GPUS.find(g => g.id === selectedGpu), [selectedGpu]);
 
   const handleCalculate = async () => {
     if (!selectedCpu || !selectedGpu) return;
@@ -55,14 +52,13 @@ export default function BottleneckCalculator() {
     setCalculating(true);
     setResult(null);
 
-    // Mock Calculation Logic
-    // In a real app, this would be more complex and depend on resolution weights
+    // Simulate analysis delay
+    await new Promise(resolve => setTimeout(resolve, 800));
+
     const cpu = CPUS.find(c => c.id === selectedCpu)!;
     const gpu = GPUS.find(g => g.id === selectedGpu)!;
     const resObj = RESOLUTIONS.find(r => r.name === resolution)!;
     
-    // Resolution changes impact: 4K is GPU heavy (makes CPU less likely to bottleneck)
-    // 1080p is CPU heavy (makes CPU more likely to bottleneck)
     const normalizedCpuScore = cpu.score;
     const normalizedGpuScore = gpu.score * resObj.weight;
 
@@ -77,34 +73,34 @@ export default function BottleneckCalculator() {
       component = 'GPU';
     }
 
-    // Safety rounding
     bottleneckPercentage = parseFloat(bottleneckPercentage.toFixed(1));
 
-    try {
-      const insight = await aiBottleneckExplanation({
-        cpuName: cpu.name,
-        gpuName: gpu.name,
-        resolution,
-        ramGb: parseInt(ram),
-        bottleneckPercentage,
-        bottleneckComponent: component,
-        usageScenario: scenario
-      });
+    // Generate static insight based on logic
+    const insight: InsightData = {
+      explanation: component === 'CPU' 
+        ? `Your ${cpu.name} is currently limiting the performance of your ${gpu.name} at ${resolution}. This is a "CPU Bottleneck," meaning your graphics card is capable of rendering more frames, but the processor can't keep up with the data requests.`
+        : `Your ${gpu.name} is the primary limiting factor at ${resolution}. This is generally considered a "GPU Bottleneck," which is the ideal state for high-fidelity gaming as it ensures your CPU has enough headroom for smooth system operations.`,
+      recommendations: component === 'CPU'
+        ? [
+            "Consider increasing your game resolution to 1440p or 4K to shift load to the GPU.",
+            "Close CPU-intensive background apps like browsers or recording software.",
+            "Enable 'Ultra' graphics settings to put more stress on the GPU.",
+            "A CPU upgrade to a newer generation would yield significant FPS gains."
+          ]
+        : [
+            "Use performance-boosting tech like NVIDIA DLSS or AMD FSR.",
+            "Lower GPU-heavy settings like Shadow Quality or Ray Tracing.",
+            "Your system is well-balanced for cinematic gaming experiences.",
+            "Consider overclocking your GPU for a free performance boost."
+          ]
+    };
 
-      setResult({
-        percentage: bottleneckPercentage,
-        component,
-        aiInsight: insight
-      });
-    } catch (error) {
-      console.error("AI Insight failed", error);
-      setResult({
-        percentage: bottleneckPercentage,
-        component
-      });
-    } finally {
-      setCalculating(false);
-    }
+    setResult({
+      percentage: bottleneckPercentage,
+      component,
+      insight
+    });
+    setCalculating(false);
   };
 
   const getBottleneckColor = (percent: number) => {
@@ -121,7 +117,6 @@ export default function BottleneckCalculator() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Input Section - Left */}
       <div className="lg:col-span-5 space-y-6">
         <Card className="glass-card">
           <CardHeader>
@@ -209,10 +204,10 @@ export default function BottleneckCalculator() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="bg-slate-900 border-slate-800">
-                        <SelectItem value="gaming">Ultra Gaming (4K/144Hz)</SelectItem>
+                        <SelectItem value="gaming">Ultra Gaming (High Refresh)</SelectItem>
                         <SelectItem value="streaming">Streaming & Content Creation</SelectItem>
                         <SelectItem value="productivity">General Productivity</SelectItem>
-                        <SelectItem value="workstation">Heavy Rendering / AI Workstation</SelectItem>
+                        <SelectItem value="workstation">Professional Workstation</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -240,41 +235,28 @@ export default function BottleneckCalculator() {
           </CardContent>
         </Card>
 
-        {/* Specs Lookup Footer Card */}
         <Card className="glass-card border-dashed border-slate-700">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <Computer className="w-4 h-4 text-[#33B3CC]" />
-              Check Your Laptop Specs
+              Hardware Tip
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-3">
-            <div className="flex gap-3">
-              <span className="flex items-center justify-center w-5 h-5 rounded-full bg-slate-800 text-xs shrink-0">1</span>
-              <p>Right-click the <b>Start button</b> and select <b>Task Manager</b>.</p>
-            </div>
-            <div className="flex gap-3">
-              <span className="flex items-center justify-center w-5 h-5 rounded-full bg-slate-800 text-xs shrink-0">2</span>
-              <p>Navigate to the <b>Performance</b> tab to view your CPU and GPU models.</p>
-            </div>
-            <div className="flex gap-3">
-              <span className="flex items-center justify-center w-5 h-5 rounded-full bg-slate-800 text-xs shrink-0">3</span>
-              <p>Note down the exact model names to input them above.</p>
-            </div>
+            <p>Ensure your <b>XMP/DOCP</b> profiles are enabled in BIOS to get the full speed of your RAM, which can often reduce minor CPU bottlenecks.</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Information Section - Right */}
       <div className="lg:col-span-7 space-y-8">
         {!result && !calculating ? (
           <Card className="glass-card h-[400px] flex flex-col items-center justify-center text-center p-8">
             <div className="w-20 h-20 bg-slate-800/50 rounded-full flex items-center justify-center mb-6">
               <Monitor className="w-10 h-10 text-slate-600" />
             </div>
-            <CardTitle className="text-2xl mb-2">Ready to Analyze</CardTitle>
+            <CardTitle className="text-2xl mb-2">Analysis Tool</CardTitle>
             <CardDescription className="max-w-xs">
-              Fill in your system specifications on the left to see your potential performance bottlenecks and AI recommendations.
+              Fill in your system specifications to see potential performance bottlenecks and optimization recommendations.
             </CardDescription>
           </Card>
         ) : calculating ? (
@@ -283,20 +265,19 @@ export default function BottleneckCalculator() {
               <div className="w-24 h-24 border-4 border-slate-800 rounded-full"></div>
               <div className="absolute top-0 w-24 h-24 border-4 border-[#3388FF] border-t-transparent rounded-full animate-spin"></div>
             </div>
-            <CardTitle className="text-2xl mb-2">Simulating Workload...</CardTitle>
+            <CardTitle className="text-2xl mb-2">Calculating Load...</CardTitle>
             <CardDescription>
-              Our engine is comparing hardware architectures and generating AI performance insights.
+              We are comparing hardware architectures and evaluating bottleneck scenarios.
             </CardDescription>
           </Card>
         ) : result && (
           <div className="space-y-6 animate-in fade-in duration-500">
-            {/* Primary Result Card */}
             <Card className="glass-card overflow-hidden">
               <div className={cn("h-1.5 w-full", getProgressColor(result.percentage))} />
               <CardContent className="pt-8 space-y-8">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                   <div>
-                    <Badge variant="outline" className="mb-2 text-[#33B3CC] border-[#33B3CC]/30 bg-[#33B3CC]/5 uppercase tracking-wider">Analysis Complete</Badge>
+                    <Badge variant="outline" className="mb-2 text-[#33B3CC] border-[#33B3CC]/30 bg-[#33B3CC]/5 uppercase tracking-wider">Analysis Result</Badge>
                     <h2 className="text-3xl font-bold flex items-center gap-3">
                       Your {result.component} Bottleneck
                       <span className={cn("text-5xl font-black", getBottleneckColor(result.percentage))}>
@@ -320,67 +301,63 @@ export default function BottleneckCalculator() {
                   <Progress 
                     value={result.percentage} 
                     className="h-3 bg-slate-800"
-                    style={{ '--progress-background': result.percentage <= 10 ? '#10b981' : result.percentage <= 20 ? '#f59e0b' : '#f43f5e' } as any}
                   />
                   <p className="text-sm text-muted-foreground italic">
                     *A lower percentage indicates a more balanced system. Results under 10% are considered excellent.
                   </p>
                 </div>
 
-                {result.aiInsight && (
-                  <div className="space-y-6 pt-4 border-t border-slate-800">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-[#3388FF]">
-                        <Lightbulb className="w-5 h-5" />
-                        <h3 className="text-lg font-bold">Expert Explanation</h3>
-                      </div>
-                      <p className="text-slate-300 leading-relaxed">
-                        {result.aiInsight.explanation}
-                      </p>
+                <div className="space-y-6 pt-4 border-t border-slate-800">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-[#3388FF]">
+                      <Lightbulb className="w-5 h-5" />
+                      <h3 className="text-lg font-bold">Analysis</h3>
                     </div>
+                    <p className="text-slate-300 leading-relaxed">
+                      {result.insight.explanation}
+                    </p>
+                  </div>
 
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-[#33B3CC]">
-                        <CheckCircle2 className="w-5 h-5" />
-                        <h3 className="text-lg font-bold">Actionable Recommendations</h3>
-                      </div>
-                      <div className="grid gap-3">
-                        {result.aiInsight.recommendations.map((rec, i) => (
-                          <div key={i} className="flex gap-3 p-3 rounded-lg bg-slate-900/50 border border-slate-800 text-sm text-slate-300">
-                            <ArrowRight className="w-4 h-4 shrink-0 mt-0.5 text-[#3388FF]" />
-                            {rec}
-                          </div>
-                        ))}
-                      </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-[#33B3CC]">
+                      <CheckCircle2 className="w-5 h-5" />
+                      <h3 className="text-lg font-bold">Optimization Tips</h3>
+                    </div>
+                    <div className="grid gap-3">
+                      {result.insight.recommendations.map((rec, i) => (
+                        <div key={i} className="flex gap-3 p-3 rounded-lg bg-slate-900/50 border border-slate-800 text-sm text-slate-300">
+                          <ArrowRight className="w-4 h-4 shrink-0 mt-0.5 text-[#3388FF]" />
+                          {rec}
+                        </div>
+                      ))}
                     </div>
                   </div>
-                )}
+                </div>
               </CardContent>
             </Card>
           </div>
         )}
 
-        {/* Legend Card */}
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Info className="w-5 h-5 text-[#3388FF]" />
-              Understanding Your Results
+              How it works
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                <p className="text-emerald-500 font-bold mb-1">0% - 10%</p>
-                <p className="text-xs text-muted-foreground">Optimal balance. Your components are well-matched for this workload.</p>
+                <p className="text-emerald-500 font-bold mb-1">Optimal</p>
+                <p className="text-xs text-muted-foreground">Components are well-matched. No significant performance is left on the table.</p>
               </div>
               <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                <p className="text-amber-500 font-bold mb-1">10% - 20%</p>
-                <p className="text-xs text-muted-foreground">Minor bottleneck. You might experience slight performance dips in heavy tasks.</p>
+                <p className="text-amber-500 font-bold mb-1">Fair</p>
+                <p className="text-xs text-muted-foreground">Minor bottleneck present. Performance is stable but could be improved.</p>
               </div>
               <div className="p-4 rounded-lg bg-rose-500/10 border border-rose-500/20">
-                <p className="text-rose-500 font-bold mb-1">20% - 100%</p>
-                <p className="text-xs text-muted-foreground">Significant bottleneck. One component is severely limiting the other's potential.</p>
+                <p className="text-rose-500 font-bold mb-1">Extreme</p>
+                <p className="text-xs text-muted-foreground">Severe mismatch. One component is significantly faster than the other.</p>
               </div>
             </div>
           </CardContent>

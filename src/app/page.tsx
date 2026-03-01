@@ -9,7 +9,7 @@ export default function Home() {
             Performance <span className="gradient-text">Insight</span>
           </h1>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Bottleneck Calculator: Understand PC Performance. Get data-driven hardware analysis and AI-powered optimization tips.
+            Advanced Bottleneck Calculator: Understand PC Performance. Get data-driven hardware analysis and smart optimization tips.
           </p>
         </div>
 
