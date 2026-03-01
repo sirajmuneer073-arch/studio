@@ -5,7 +5,7 @@ export interface HardwareItem {
 }
 
 export const CPUS: HardwareItem[] = [
-  // High-End (Enthusiast)
+  // Enthusiast / High-End
   { id: 'i9-14900ks', name: 'Intel Core i9-14900KS', score: 100 },
   { id: 'i9-14900k', name: 'Intel Core i9-14900K', score: 98 },
   { id: 'r9-7950x3d', name: 'AMD Ryzen 9 7950X3D', score: 97 },
@@ -59,7 +59,7 @@ export const CPUS: HardwareItem[] = [
 ];
 
 export const GPUS: HardwareItem[] = [
-  // Ultimate Enthusiast
+  // Enthusiast / High-End
   { id: 'rtx-4090', name: 'NVIDIA GeForce RTX 4090', score: 100 },
   { id: 'rtx-4080-super', name: 'NVIDIA GeForce RTX 4080 Super', score: 88 },
   { id: 'rx-7900-xtx', name: 'AMD Radeon RX 7900 XTX', score: 85 },

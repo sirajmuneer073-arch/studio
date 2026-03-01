@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -38,7 +37,7 @@ interface InsightData {
 }
 
 export default function BottleneckCalculator() {
-  const [isMounted, setIsMounted] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [selectedCpu, setSelectedCpu] = useState<string>('');
   const [selectedGpu, setSelectedGpu] = useState<string>('');
   const [resolution, setResolution] = useState<string>(RESOLUTIONS[0].name);
@@ -55,7 +54,7 @@ export default function BottleneckCalculator() {
   } | null>(null);
 
   useEffect(() => {
-    setIsMounted(true);
+    setMounted(true);
   }, []);
 
   const handleCalculate = async () => {
@@ -64,14 +63,12 @@ export default function BottleneckCalculator() {
     setCalculating(true);
     setResult(null);
 
-    // Artificial delay for UX feel
     await new Promise(resolve => setTimeout(resolve, 800));
 
     const cpu = CPUS.find(c => c.id === selectedCpu)!;
     const gpu = GPUS.find(g => g.id === selectedGpu)!;
     const resObj = RESOLUTIONS.find(r => r.name === resolution)!;
     
-    // Simple mock logic for bottleneck percentage
     const normalizedCpuScore = cpu.score;
     const normalizedGpuScore = gpu.score * resObj.weight;
 
@@ -159,9 +156,9 @@ export default function BottleneckCalculator() {
     return "bg-rose-500";
   };
 
-  if (!isMounted) {
+  if (!mounted) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start opacity-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-12 h-96 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -362,7 +359,6 @@ export default function BottleneckCalculator() {
                 </div>
 
                 <div className="space-y-8 pt-4 border-t border-slate-800">
-                  {/* AI Insights Section */}
                   <div className="rounded-xl border border-[#3388FF]/30 bg-gradient-to-br from-[#3388FF]/5 to-transparent p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-[#3388FF]">
@@ -414,7 +410,6 @@ export default function BottleneckCalculator() {
                     )}
                   </div>
 
-                  {/* Static Analysis Fallback */}
                   <div className="space-y-6">
                     <div className="space-y-4">
                       <div className="flex items-center gap-2 text-[#33B3CC]">
